@@ -1,7 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SuperMarketAPI.DTOs;
 using SuperMarketAPI.Models;
 using System.Reflection;
+using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Builder;
+using SuperMarketAPI.Endpoints;
+using SuperMarketAPI.Services.Products;
+using SuperMarketAPI.Services.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,11 +18,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<SupermarketContext>(
-    o => o.UseSqlServer(builder.Configuration.GetConnectionString("SupermarketDbContext"))
-    );
-builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
+    o => o.UseSqlServer(builder.Configuration.GetConnectionString("SupermarketConnection"))
+);
+//builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
 
-var app = builder.Build();
+builder.Services.AddScoped<IProductServices, ProductServices>();
+builder.Services.AddScoped<IUserServices, UserServices>();
+
+ var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -26,29 +36,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+app.UseEndpoints();
 
 app.Run();
 
-internal record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
